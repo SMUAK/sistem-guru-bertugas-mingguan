@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Guru Bertugas Mingguan</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            emeraldSchool: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Gaya khusus cetakan dan transisi halus */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        margin: 0 !important;
+        padding: 1rem !important;
+      }
+      .print-header {
+        display: block !important;
+      }
+    }
+    .print-header {
+      display: none;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (Ganti alert()) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"></div>
+
+  <!-- Modal Pengesahan (Ganti confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 transform transition-all">
+      <div class="flex items-center gap-3 text-amber-600 mb-3">
+        <div class="p-2 bg-amber-50 rounded-xl">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <h3 id="confirmTitle" class="font-display font-bold text-lg text-slate-900">Sahkan Tindakan</h3>
+      </div>
+      <p id="confirmMessage" class="text-slate-600 text-sm mb-6 leading-relaxed">Adakah anda pasti mahu meneruskan tindakan ini?</p>
+      <div class="flex justify-end gap-2.5">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 transition shadow-xs">Ya, Teruskan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Sunting Guru Individu -->
+  <div id="editTeacherModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-bold text-lg text-slate-900">Sunting Tugasan Guru</h3>
+        <button id="closeEditModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="editTeacherForm" class="space-y-4">
+        <input type="hidden" id="editTeacherIndex" />
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nama Guru</label>
+          <input type="text" id="editTeacherName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tugasan / Pos Kawalan</label>
+          <input type="text" id="editTeacherDuty" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Status / Catatan Khas</label>
+          <input type="text" id="editTeacherNote" placeholder="Contoh: Ketua Minggu / Ganti Cikgu Ali" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelEditTeacherBtn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200">Batal</button>
+          <button type="submit" class="px-4 py-2.5 rounded-xl text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 shadow-xs">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Header Rasmi Cetakan Sahaja -->
+  <div class="print-header text-center border-b-2 border-slate-800 pb-3 mb-4">
+    <h1 class="text-xl font-bold uppercase tracking-wide">Jadual Guru Bertugas Mingguan</h1>
+    <p class="text-sm text-slate-600">Rekod Rasmi Pengurusan Sekolah & Disiplin</p>
+  </div>
+
+  <!-- Top Header Utama -->
+  <header class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 text-white shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Identiti & Tarikh -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="p-2.5 bg-white/15 backdrop-blur-xs rounded-2xl border border-white/20 shrink-0">
+            <i data-lucide="calendar-check-2" class="w-7 h-7 text-emerald-200"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="font-display font-bold text-lg sm:text-xl tracking-tight text-white">Sistem Guru Bertugas Mingguan</h1>
+              <span id="currentStatusPill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-100 border border-emerald-300/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+                Minggu Semasa
+              </span>
+            </div>
+            <p id="todayDateDisplay" class="text-xs sm:text-sm text-emerald-100/90 mt-0.5 flex items-center gap-1.5">
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+              <span>Memuatkan tarikh...</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Bar Kawalan Navigasi & Mod Pentadbir -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Togol Mod Pentadbir -->
+          <label class="inline-flex items-center gap-2 bg-emerald-950/50 hover:bg-emerald-950/70 border border-emerald-600/40 px-3 py-2 rounded-xl cursor-pointer transition select-none">
+            <input type="checkbox" id="adminModeToggle" class="sr-only peer" />
+            <div class="w-8 h-4.5 bg-emerald-950 rounded-full peer peer-checked:bg-amber-400 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-3.5"></div>
+            <span class="text-xs font-semibold text-emerald-100 flex items-center gap-1">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-300"></i>
+              Mod Pentadbir
+            </span>
+          </label>
+
+          <!-- Butang Cetak -->
+          <button id="printScheduleBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white border border-white/15 transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Cetak Jadual</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Navigasi Minggu -->
+      <div class="mt-4 pt-3.5 border-t border-white/15 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-1.5">
+          <button id="prevWeekBtn" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white transition disabled:opacity-40 disabled:pointer-events-none">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>Minggu Lalu</span>
+          </button>
+          <button id="thisWeekBtn" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-emerald-900 hover:bg-emerald-50 shadow-xs transition">
+            <i data-lucide="locate-fixed" class="w-4 h-4 text-emerald-700"></i>
+            <span>Minggu Ini</span>
+          </button>
+          <button id="nextWeekBtn" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white transition disabled:opacity-40 disabled:pointer-events-none">
+            <span>Minggu Depan</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="weekSelector" class="text-xs text-emerald-200 whitespace-nowrap hidden md:inline">Pilih Minggu:</label>
+          <select id="weekSelector" class="w-full sm:w-auto bg-emerald-950/60 border border-emerald-500/40 text-white text-xs sm:text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-300">
+            <!-- Diisi oleh JS -->
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Kandungan Utama -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+    <!-- Kad Utama Jadual Guru Bertugas Mingguan -->
+    <section class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden print-card">
+      <!-- Bahagian Atas Kad -->
+      <div class="p-5 sm:p-6 border-b border-slate-100 bg-gradient-to-b from-slate-50/70 to-white">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="weekNumberBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                Minggu -
+              </span>
+              <span id="weekStatusBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200">
+                Aktif
+              </span>
+            </div>
+            <h2 id="weekDateRangeTitle" class="font-display font-bold text-xl sm:text-2xl text-slate-900">
+              Memuatkan Jadual...
+            </h2>
+          </div>
+
+          <!-- Kotak Carian Masa Nyata -->
+          <div class="relative w-full md:w-80 no-print">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input
+              type="search"
+              id="searchDutyInput"
+              placeholder="Cari nama guru, tugasan atau pos..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition"
+            />
+          </div>
+        </div>
+
+        <!-- Tema / Fokus Mingguan -->
+        <div class="mt-4 p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200/70 flex items-start gap-3">
+          <div class="p-1.5 bg-emerald-600 text-white rounded-lg shrink-0 mt-0.5">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-800 block">Tema / Fokus Mingguan</span>
+            <p id="weekThemeDisplay" class="text-sm sm:text-base font-medium text-emerald-950 mt-0.5">-</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Jadual Guru Bertugas -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <th class="py-3.5 px-5 w-12 text-center">Bil</th>
+              <th class="py-3.5 px-5">Nama Guru</th>
+              <th class="py-3.5 px-5">Tugasan / Pos Kawalan</th>
+              <th class="py-3.5 px-5">Status / Catatan Khas</th>
+              <th id="adminActionTh" class="py-3.5 px-5 text-right no-print hidden">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody id="dutyTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Baris jadual dijana melalui JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer Kad Jadual -->
+      <div class="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span id="teacherCountLabel">0 orang guru bertugas</span>
+        <span class="no-print flex items-center gap-1.5">
+          <i data-lucide="database" class="w-3.5 h-3.5 text-emerald-600"></i>
+          Struktur Data: Koleksi <code class="bg-slate-200/70 px-1.5 py-0.5 rounded text-slate-700">weeks</code> &amp; <code class="bg-slate-200/70 px-1.5 py-0.5 rounded text-slate-700">dutyLogs</code>
+        </span>
+      </div>
+    </section>
+
+    <!-- Navigasi Tab Bawah (Catatan Harian & Pengurusan Jadual) -->
+    <div class="no-print space-y-4">
+      <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-1">
+        <button
+          id="tabLogsBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-emerald-600 text-emerald-800 bg-white shadow-2xs transition"
+        >
+          <i data-lucide="clipboard-edit" class="w-4 h-4"></i>
+          <span>Catatan Harian Guru Bertugas</span>
+          <span id="logsCountBadge" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800">0</span>
+        </button>
+
+        <button
+          id="tabAdminBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 transition"
+        >
+          <i data-lucide="settings-2" class="w-4 h-4"></i>
+          <span>Pengurusan Jadual (Mod Pentadbir)</span>
+          <span id="adminLockPill" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-200 text-slate-700">Terkunci</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: Catatan Harian Guru Bertugas -->
+      <section id="panelLogs" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Borang Catatan Harian -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 sm:p-6 h-fit">
+          <div class="flex items-center gap-2.5 mb-4">
+            <div class="p-2 bg-teal-50 text-teal-700 rounded-xl">
+              <i data-lucide="pen-square" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900">Rekod Laporan Harian</h3>
+              <p class="text-xs text-slate-500">Simpan ke koleksi <code class="text-slate-700">dutyLogs</code></p>
+            </div>
+          </div>
+
+          <form id="dailyLogForm" class="space-y-4">
+            <div>
+              <label for="logDateInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Tarikh Laporan</label>
+              <input type="date" id="logDateInput" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600" />
+            </div>
+
+            <div>
+              <label for="logTeacherSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Nama Guru Bertugas</label>
+              <select id="logTeacherSelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600">
+                <!-- Diisi berdasarkan guru minggu aktif -->
+              </select>
+            </div>
+
+            <div>
+              <label for="logCategorySelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Kategori Fokus</label>
+              <select id="logCategorySelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600">
+                <option value="Perhimpunan & Disiplin">Perhimpunan & Disiplin</option>
+                <option value="Pintu Masuk & Kehadiran">Pintu Masuk & Kehadiran</option>
+                <option value="Kantin & Kebersihan">Kantin & Kebersihan</option>
+                <option value="Kesihatan & Keselamatan">Kesihatan & Keselamatan</option>
+                <option value="Laporan Keseluruhan">Laporan Keseluruhan</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="logSummaryInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Ringkasan Laporan Harian</label>
+              <textarea
+                id="logSummaryInput"
+                rows="3"
+                required
+                placeholder="Contoh: Perhimpunan pagi berjalan lancar. Kebersihan kantin memuaskan, tiada kes lewat direkodkan."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600"
+              ></textarea>
+            </div>
+
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 shadow-xs transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>Simpan Catatan Harian</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Senarai Catatan Harian Minggu Aktif -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 bg-emerald-50 text-emerald-700 rounded-xl">
+                <i data-lucide="file-text" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-base text-slate-900">Senarai Catatan Minggu Ini</h3>
+                <p id="logsSubtitle" class="text-xs text-slate-500">Rekod pemantauan harian guru bertugas</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="dutyLogsContainer" class="space-y-3">
+            <!-- Kad catatan harian dijana di sini -->
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Pengurusan Jadual (Mod Pentadbir) -->
+      <section id="panelAdmin" class="hidden bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 sm:p-6">
+        <!-- Notis jika Mod Pentadbir belum diaktifkan -->
+        <div id="adminLockedNotice" class="p-6 rounded-2xl bg-amber-50/80 border border-amber-200 text-center max-w-xl mx-auto my-4">
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="lock" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg text-slate-900">Mod Pentadbir Diperlukan</h3>
+          <p class="text-sm text-slate-600 mt-1 mb-4">
+            Sila aktifkan togol <strong>Mod Pentadbir</strong> di bahagian atas halaman untuk menambah minggu baharu, mengemas kini jadual, atau menetapkan semula data contoh.
+          </p>
+          <button id="quickEnableAdminBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white transition">
+            <i data-lucide="unlock" class="w-4 h-4"></i>
+            <span>Aktifkan Mod Pentadbir Sekarang</span>
+          </button>
+        </div>
+
+        <!-- Borang Pengurusan Jadual (Kelihatan apabila Mod Pentadbir aktif) -->
+        <div id="adminEditorContent" class="hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+            <div>
+              <h3 class="font-display font-bold text-lg text-slate-900">Tambah / Kemas Kini Jadual Minggu</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Masukkan nombor minggu yang sama untuk mengemas kini jadual sedia ada, atau nombor baharu untuk mencipta minggu baharu.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="loadCurrentToFormBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Muat Minggu Semasa ke Borang</span>
+              </button>
+              <button id="resetDemoDataBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Reset Data Contoh</span>
+              </button>
+            </div>
+          </div>
+
+          <form id="manageWeekForm" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label for="formWeekNumber" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Nombor Minggu</label>
+                <input type="number" id="formWeekNumber" min="1" max="53" required placeholder="Contoh: 42" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600" />
+              </div>
+              <div>
+                <label for="formStartDate" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Tarikh Mula</label>
+                <input type="date" id="formStartDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600" />
+              </div>
+              <div>
+                <label for="formEndDate" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Tarikh Tamat</label>
+                <input type="date" id="formEndDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600" />
+              </div>
+              <div>
+                <label for="formWeekTheme" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Tema / Fokus Mingguan</label>
+                <input type="text" id="formWeekTheme" required placeholder="Contoh: Budi Bahasa & Hormat" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600" />
+              </div>
+            </div>
+
+            <!-- Senarai Baris Guru Dinamik -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Senarai Guru Bertugas & Pos Kawalan</label>
+                <button id="addTeacherRowBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Tambah Baris Guru</span>
+                </button>
+              </div>
+
+              <div id="dynamicTeacherRows" class="space-y-2.5">
+                <!-- Baris input guru dinamik dijana di sini -->
+              </div>
+            </div>
+
+            <div class="pt-2 flex flex-wrap items-center justify-end gap-3">
+              <button type="submit" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 shadow-xs transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Jadual Minggu</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200/80 py-4 px-4 sm:px-6 mt-auto no-print">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>Sistem Guru Bertugas Mingguan • Mod Simulasi Tempatan (Sedia untuk GitHub Pages & Cloud Firestore)</p>
+      <p>Reka Bentuk Responsif Sekolah Malaysia</p>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCLgkjsn45WtgQCtqVENqPWMAKfR3xtCqA",
+      authDomain: "sistem-guru-bertugas-mingguan.firebaseapp.com",
+      projectId: "sistem-guru-bertugas-mingguan",
+      storageBucket: "sistem-guru-bertugas-mingguan.firebasestorage.app",
+      messagingSenderId: "103529523665",
+      appId: "1:103529523665:web:708a07cac94e9abe3818f0"
+    };
+
+    window.firebaseApp = initializeApp(firebaseConfig);
+  </script>
+
+  <script>
+    /**
+     * =========================================================================
+     * SISTEM GURU BERTUGAS MINGGUAN (STRUKTUR SEIRAS CLOUD FIRESTORE)
+     * =========================================================================
+     * Koleksi utama:
+     * 1. 'weeks'    -> Simpanan dokumen jadual mengikut minggu (cth: 'minggu-49')
+     * 2. 'dutyLogs' -> Simpanan laporan harian guru bertugas dengan rujukan weekId
+     */
+
+    const STORAGE_KEYS = {
+      WEEKS: 'sgbm_firestore_weeks_v1',
+      LOGS: 'sgbm_firestore_dutyLogs_v1',
+      ADMIN: 'sgbm_admin_mode_v1'
+    };
+
+    // Keadaan Aplikasi (Application State)
+    let state = {
+      weeks: [],
+      dutyLogs: [],
+      activeWeekIndex: 0,
+      isAdmin: false,
+      searchQuery: '',
+      activeTab: 'logs' // 'logs' | 'admin'
+    };
+
+    // Utiliti Tarikh Tempatan (YYYY-MM-DD)
+    function toISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // Format tarikh mesra Bahasa Melayu (cth: 10 Disember 2026)
+    function formatMalayDate(isoStr) {
+      if (!isoStr) return '-';
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      return date.toLocaleDateString('ms-MY', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    // Kira julat Isnin - Jumaat bagi minggu relatif terhadap tarikh hari ini
+    function getSchoolWeekRange(weekOffset = 0) {
+      const today = new Date();
+      const dayOfWeek = today.getDay(); // 0 = Ahad, 1 = Isnin ... 6 = Sabtu
+      const diffToMonday = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek) + (weekOffset * 7);
+      const monday = new Date(today);
+      monday.setDate(today.getDate() + diffToMonday);
+
+      const friday = new Date(monday);
+      friday.setDate(monday.getDate() + 4);
+
+      return {
+        startDate: toISODate(monday),
+        endDate: toISODate(friday)
+      };
+    }
+
+    // Jana Data Contoh Terbina Dalam supaya "Minggu Ini" sentiasa aktif apabila diuji
+    function generateDefaultSeedData() {
+      const prevRange = getSchoolWeekRange(-1);
+      const currRange = getSchoolWeekRange(0);
+      const nextRange = getSchoolWeekRange(1);
+      const todayStr = toISODate(new Date());
+
+      const weeks = [
+        {
+          id: 'minggu-48',
+          weekNumber: 48,
+          startDate: prevRange.startDate,
+          endDate: prevRange.endDate,
+          theme: 'Kebersihan Kelas & Keceriaan Sekolah',
+          assignedTeachers: [
+            { name: 'Cikgu Ahmad Zaki bin Hassan', duty: 'Ketua Minggu & Perhimpunan Rasmi', note: 'Laporan perhimpunan selesai' },
+            { name: 'Puan Siti Nurhaliza binti Ramli', duty: 'Pintu Pagar Utama (Kawalan Pagi)', note: 'Rekod murid lewat' },
+            { name: 'Ustaz Mohd Hafiz bin Ismail', duty: 'Kantin & Dewan Makan', note: 'Pantau waktu rehat Tahap 1 & 2' },
+            { name: 'Cikgu Lim Wei Ming', duty: 'Blok Akademik & Keselamatan', note: 'Pemeriksaan tandas & koridor' }
+          ],
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'minggu-49',
+          weekNumber: 49,
+          startDate: currRange.startDate,
+          endDate: currRange.endDate,
+          theme: 'Disiplin Diri, Ketepatan Masa & Sahsiah Terpuji',
+          assignedTeachers: [
+            { name: 'Puan Norazlina binti Kamarudin', duty: 'Ketua Minggu & Perhimpunan Pagi', note: 'Ketua kumpulan bertugas' },
+            { name: 'Encik Muhammad Syafiq bin Roslan', duty: 'Pintu Pagar A & Laluan Pejalan Kaki', note: 'Kawalan trafik pagi & balik' },
+            { name: 'Cikgu Kavitha a/p Subramaniam', duty: 'Kantin Sekolah & RMT', note: 'Pemantauan kebersihan makanan' },
+            { name: 'Ustazah Nurul Izzah binti Yusof', duty: 'Surau & Disiplin Sahsiah', note: 'Kawalan solat Zohor berjemaah' },
+            { name: 'Encik Tan Kah Wai', duty: 'Kesihatan, Kecemasan & Buku Laporan', note: 'Pengurusan bilik rawatan' }
+          ],
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'minggu-50',
+          weekNumber: 50,
+          startDate: nextRange.startDate,
+          endDate: nextRange.endDate,
+          theme: 'Keselamatan Jalan Raya & Persediaan Akhir Penggal',
+          assignedTeachers: [
+            { name: 'Encik Khairul Anuar bin Mahmud', duty: 'Ketua Minggu & Perhimpunan', note: 'Taklimat keselamatan cuti' },
+            { name: 'Puan Farhana binti Abdul Rahman', duty: 'Pintu Pagar Utama & Pagar B', note: 'Ganti sementara Cikgu Aina' },
+            { name: 'Cikgu Chong Mei Ling', duty: 'Kantin & Kebersihan Persekitaran', note: 'Semakan tong kitar semula' },
+            { name: 'Encik Suresh a/l Maniam', duty: 'Kawalan Disiplin & Blok Makmal', note: 'Pastikan suis & pintu berkunci' }
+          ],
+          updatedAt: new Date().toISOString()
+        }
+      ];
+
+      const dutyLogs = [
+        {
+          id: 'log-demo-1',
+          weekId: 'minggu-49',
+          date: currRange.startDate,
+          teacherName: 'Puan Norazlina binti Kamarudin',
+          category: 'Perhimpunan & Disiplin',
+          summary: 'Perhimpunan rasmi mingguan berjalan lancar dari jam 7.30 hingga 8.05 pagi. Guru Besar menyampaikan amanat berkaitan ketepatan masa dan pemakaian lencana sekolah.',
+          createdAt: new Date(Date.now() - 86400000).toISOString()
+        },
+        {
+          id: 'log-demo-2',
+          weekId: 'minggu-49',
+          date: todayStr,
+          teacherName: 'Cikgu Kavitha a/p Subramaniam',
+          category: 'Kantin & Kebersihan',
+          summary: 'Suasana di kantin terkawal semasa waktu rehat Tahap 1 dan Tahap 2. Pengurusan RMT teratur dan murid beratur dengan berdisiplin.',
+          createdAt: new Date().toISOString()
+        }
+      ];
+
+      return { weeks, dutyLogs };
+    }
+
+    // Muatkan data dari localStorage atau guna data contoh jika kali pertama
+    function loadDataFromStorage() {
+      try {
+        const rawWeeks = localStorage.getItem(STORAGE_KEYS.WEEKS);
+        const rawLogs = localStorage.getItem(STORAGE_KEYS.LOGS);
+        const rawAdmin = localStorage.getItem(STORAGE_KEYS.ADMIN);
+
+        if (rawWeeks && rawLogs) {
+          state.weeks = JSON.parse(rawWeeks);
+          state.dutyLogs = JSON.parse(rawLogs);
+        } else {
+          const seed = generateDefaultSeedData();
+          state.weeks = seed.weeks;
+          state.dutyLogs = seed.dutyLogs;
+          saveDataToStorage();
+        }
+
+        state.isAdmin = rawAdmin === 'true';
+        sortWeeks();
+        state.activeWeekIndex = findCurrentWeekIndex();
+      } catch (err) {
+        console.error('Ralat memuatkan data tempatan:', err);
+        const seed = generateDefaultSeedData();
+        state.weeks = seed.weeks;
+        state.dutyLogs = seed.dutyLogs;
+        state.activeWeekIndex = findCurrentWeekIndex();
+      }
+    }
+
+    function saveDataToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.WEEKS, JSON.stringify(state.weeks));
+        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(state.dutyLogs));
+        localStorage.setItem(STORAGE_KEYS.ADMIN, String(state.isAdmin));
+      } catch (err) {
+        showToast('Gagal menyimpan ke storan pelayar.', 'error');
+      }
+    }
+
+    function sortWeeks() {
+      state.weeks.sort((a, b) => Number(a.weekNumber) - Number(b.weekNumber));
+    }
+
+    // Cari indeks minggu berdasarkan tarikh hari ini
+    function findCurrentWeekIndex() {
+      if (state.weeks.length === 0) return 0;
+      const todayStr = toISODate(new Date());
+      const exactIdx = state.weeks.findIndex(
+        (w) => w.startDate <= todayStr && todayStr <= w.endDate
+      );
+      if (exactIdx !== -1) return exactIdx;
+
+      // Jika tiada padanan tepat (cth: hujung minggu), cari minggu terdekat yang akan datang atau terkini
+      const upcomingIdx = state.weeks.findIndex((w) => w.startDate >= todayStr);
+      return upcomingIdx !== -1 ? upcomingIdx : state.weeks.length - 1;
+    }
+
+    // Toast Notification (Menggantikan alert())
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass =
+        type === 'error'
+          ? 'bg-rose-900 text-white border-rose-700'
+          : type === 'warning'
+          ? 'bg-amber-900 text-white border-amber-700'
+          : 'bg-emerald-900 text-white border-emerald-700';
+
+      const iconName =
+        type === 'error' ? 'x-circle' : type === 'warning' ? 'alert-circle' : 'check-circle-2';
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${bgClass}`;
+      toast.innerHTML = `
+        <i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons({ nodes: [toast] });
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Modal Pengesahan (Menggantikan confirm())
+    function showConfirmDialog(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const okBtn = document.getElementById('confirmOkBtn');
+        const cancelBtn = document.getElementById('confirmCancelBtn');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          resolve(result);
+        };
+
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+      });
+    }
+
+    // Papar Tarikh Hari Ini di Header
+    function renderTodayHeader() {
+      const now = new Date();
+      const formatted = now.toLocaleDateString('ms-MY', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+      document.getElementById('todayDateDisplay').innerHTML = `
+        <i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-300"></i>
+        <span>Hari Ini: <strong class="text-white font-semibold">${formatted}</strong></span>
+      `;
+      document.getElementById('logDateInput').value = toISODate(now);
+    }
+
+    // Kemas kini Dropdown Pemilih Minggu & Butang Navigasi
+    function renderNavigationControls() {
+      const selector = document.getElementById('weekSelector');
+      const currentIdx = findCurrentWeekIndex();
+
+      selector.innerHTML = state.weeks
+        .map((w, idx) => {
+          const isCurrent = idx === currentIdx;
+          return `<option value="${idx}" ${idx === state.activeWeekIndex ? 'selected' : ''}>
+            Minggu ${w.weekNumber} (${formatMalayDate(w.startDate)})${isCurrent ? ' ★ Semasa' : ''}
+          </option>`;
+        })
+        .join('');
+
+      document.getElementById('prevWeekBtn').disabled = state.activeWeekIndex <= 0;
+      document.getElementById('nextWeekBtn').disabled = state.activeWeekIndex >= state.weeks.length - 1;
+
+      const statusPill = document.getElementById('currentStatusPill');
+      if (state.activeWeekIndex === currentIdx) {
+        statusPill.className =
+          'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/25 text-emerald-100 border border-emerald-300/40';
+        statusPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span> Minggu Semasa`;
+      } else if (state.activeWeekIndex < currentIdx) {
+        statusPill.className =
+          'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-700/60 text-slate-200 border border-slate-400/30';
+        statusPill.innerHTML = `Arkib Minggu Lalu`;
+      } else {
+        statusPill.className =
+          'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-100 border border-amber-300/30';
+        statusPill.innerHTML = `Jadual Akan Datang`;
+      }
+    }
+
+    // Papar Kad Utama Jadual Guru Bertugas
+    function renderMainDutyCard() {
+      const week = state.weeks[state.activeWeekIndex];
+      const tbody = document.getElementById('dutyTableBody');
+      const adminTh = document.getElementById('adminActionTh');
+
+      if (state.isAdmin) {
+        adminTh.classList.remove('hidden');
+      } else {
+        adminTh.classList.add('hidden');
+      }
+
+      if (!week) {
+        document.getElementById('weekNumberBadge').textContent = 'Tiada Data';
+        document.getElementById('weekDateRangeTitle').textContent = 'Belum ada jadual bertugas';
+        document.getElementById('weekThemeDisplay').textContent = '-';
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Tiada rekod minggu ditemui.</td></tr>`;
+        return;
+      }
+
+      const currentIdx = findCurrentWeekIndex();
+      document.getElementById('weekNumberBadge').textContent = `MINGGU ${week.weekNumber}`;
+
+      const weekStatusBadge = document.getElementById('weekStatusBadge');
+      if (state.activeWeekIndex === currentIdx) {
+        weekStatusBadge.textContent = 'Sedang Bertugas';
+        weekStatusBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else if (state.activeWeekIndex < currentIdx) {
+        weekStatusBadge.textContent = 'Selesai';
+        weekStatusBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200';
+      } else {
+        weekStatusBadge.textContent = 'Akan Datang';
+        weekStatusBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+      }
+
+      document.getElementById('weekDateRangeTitle').textContent = `${formatMalayDate(week.startDate)} – ${formatMalayDate(week.endDate)}`;
+      document.getElementById('weekThemeDisplay').textContent = week.theme || 'Tiada tema khusus ditetapkan';
+
+      const query = state.searchQuery.trim().toLowerCase();
+      const teachers = week.assignedTeachers || [];
+
+      const filteredWithIndex = teachers
+        .map((t, originalIndex) => ({ ...t, originalIndex }))
+        .filter((t) => {
+          if (!query) return true;
+          return (
+            (t.name || '').toLowerCase().includes(query) ||
+            (t.duty || '').toLowerCase().includes(query) ||
+            (t.note || '').toLowerCase().includes(query)
+          );
+        });
+
+      document.getElementById('teacherCountLabel').textContent =
+        query
+          ? `Memaparkan ${filteredWithIndex.length} daripada ${teachers.length} orang guru bertugas`
+          : `${teachers.length} orang guru bertugas minggu ini`;
+
+      if (filteredWithIndex.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="${state.isAdmin ? 5 : 4}" class="py-10 text-center">
+              <div class="inline-flex flex-col items-center text-slate-400">
+                <i data-lucide="search-x" class="w-8 h-8 mb-2 text-slate-300"></i>
+                <p class="text-sm font-medium text-slate-600">Tiada padanan ditemui untuk "${escapeHtml(state.searchQuery)}"</p>
+                <p class="text-xs mt-0.5">Cuba cari menggunakan nama guru atau pos kawalan lain.</p>
+              </div>
+            </td>
+          </tr>
+        `;
+        lucide.createIcons({ nodes: [tbody] });
+        return;
+      }
+
+      tbody.innerHTML = filteredWithIndex
+        .map((teacher, idx) => {
+          const isLeader = (teacher.duty || '').toLowerCase().includes('ketua') || (teacher.note || '').toLowerCase().includes('ketua');
+          return `
+            <tr class="hover:bg-emerald-50/40 transition-colors group">
+              <td class="py-3.5 px-5 text-center font-medium text-slate-400">${idx + 1}</td>
+              <td class="py-3.5 px-5">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
+                    ${getInitials(teacher.name)}
+                  </div>
+                  <div>
+                    <div class="font-semibold text-slate-900">${escapeHtml(teacher.name)}</div>
+                    ${isLeader ? `<span class="inline-block text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.2 rounded-md border border-emerald-200/70 mt-0.5">Ketua Kumpulan</span>` : ''}
+                  </div>
+                </div>
+              </td>
+              <td class="py-3.5 px-5">
+                <span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-teal-600 shrink-0"></i>
+                  ${escapeHtml(teacher.duty)}
+                </span>
+              </td>
+              <td class="py-3.5 px-5">
+                ${
+                  teacher.note
+                    ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700">${escapeHtml(teacher.note)}</span>`
+                    : `<span class="text-xs text-slate-400 italic">Tiada catatan khas</span>`
+                }
+              </td>
+              ${
+                state.isAdmin
+                  ? `
+                <td class="py-3.5 px-5 text-right no-print whitespace-nowrap">
+                  <button
+                    type="button"
+                    onclick="openEditTeacherModal(${teacher.originalIndex})"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 transition mr-1"
+                    title="Sunting Tugasan"
+                  >
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    <span>Sunting</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="deleteTeacherFromWeek(${teacher.originalIndex})"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 transition"
+                    title="Padam Guru"
+                  >
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </td>
+              `
+                  : ''
+              }
+            </tr>
+          `;
+        })
+        .join('');
+
+      lucide.createIcons({ nodes: [tbody] });
+    }
+
+    // Papar Catatan Harian Guru Bertugas (Koleksi 'dutyLogs')
+    function renderDutyLogsSection() {
+      const week = state.weeks[state.activeWeekIndex];
+      const teacherSelect = document.getElementById('logTeacherSelect');
+      const container = document.getElementById('dutyLogsContainer');
+
+      if (!week) {
+        teacherSelect.innerHTML = `<option value="">Tiada senarai guru</option>`;
+        container.innerHTML = `<p class="text-sm text-slate-400">Tiada minggu dipilih.</p>`;
+        return;
+      }
+
+      // Isi pilihan nama guru daripada jadual minggu aktif
+      const teachers = week.assignedTeachers || [];
+      teacherSelect.innerHTML =
+        teachers.length > 0
+          ? teachers
+              .map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`)
+              .join('')
+          : `<option value="Guru Bertugas">Guru Bertugas</option>`;
+
+      // Tapis log mengikut weekId
+      const weekLogs = state.dutyLogs
+        .filter((log) => log.weekId === week.id)
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      document.getElementById('logsCountBadge').textContent = weekLogs.length;
+      document.getElementById('logsSubtitle').textContent = `Minggu ${week.weekNumber} (${formatMalayDate(week.startDate)} – ${formatMalayDate(week.endDate)})`;
+
+      if (weekLogs.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 rounded-2xl border border-dashed border-slate-200 text-center">
+            <i data-lucide="clipboard-list" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+            <p class="text-sm font-medium text-slate-600">Belum ada catatan harian untuk Minggu ${week.weekNumber}</p>
+            <p class="text-xs text-slate-400 mt-0.5">Gunakan borang di sebelah kiri untuk merekod laporan harian.</p>
+          </div>
+        `;
+        lucide.createIcons({ nodes: [container] });
+        return;
+      }
+
+      container.innerHTML = weekLogs
+        .map(
+          (log) => `
+          <article class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/60 hover:bg-white hover:shadow-2xs transition">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800">
+                  <i data-lucide="calendar-days" class="w-3 h-3"></i>
+                  ${formatMalayDate(log.date)}
+                </span>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200/70">
+                  ${escapeHtml(log.category || 'Laporan Harian')}
+                </span>
+              </div>
+              <button
+                type="button"
+                onclick="deleteDutyLog('${log.id}')"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                title="Padam Catatan"
+              >
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <p class="text-sm text-slate-800 mt-2.5 leading-relaxed">${escapeHtml(log.summary)}</p>
+            <div class="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-xs text-slate-500">
+              <span class="font-medium text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                Dilaporkan oleh: ${escapeHtml(log.teacherName)}
+              </span>
+            </div>
+          </article>
+        `
+        )
+        .join('');
+
+      lucide.createIcons({ nodes: [container] });
+    }
+
+    // Kemas kini UI Mod Pentadbir & Tab
+    function renderAdminAndTabs() {
+      const toggle = document.getElementById('adminModeToggle');
+      toggle.checked = state.isAdmin;
+
+      const lockPill = document.getElementById('adminLockPill');
+      const lockedNotice = document.getElementById('adminLockedNotice');
+      const editorContent = document.getElementById('adminEditorContent');
+
+      if (state.isAdmin) {
+        lockPill.textContent = 'Aktif';
+        lockPill.className = 'px-2 py-0.5 text-[11px] rounded-full bg-amber-100 text-amber-800 font-semibold';
+        lockedNotice.classList.add('hidden');
+        editorContent.classList.remove('hidden');
+      } else {
+        lockPill.textContent = 'Terkunci';
+        lockPill.className = 'px-2 py-0.5 text-[11px] rounded-full bg-slate-200 text-slate-700';
+        lockedNotice.classList.remove('hidden');
+        editorContent.classList.add('hidden');
+      }
+
+      const tabLogsBtn = document.getElementById('tabLogsBtn');
+      const tabAdminBtn = document.getElementById('tabAdminBtn');
+      const panelLogs = document.getElementById('panelLogs');
+      const panelAdmin = document.getElementById('panelAdmin');
+
+      if (state.activeTab === 'logs') {
+        tabLogsBtn.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-emerald-600 text-emerald-800 bg-white shadow-2xs transition';
+        tabAdminBtn.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 transition';
+        panelLogs.classList.remove('hidden');
+        panelAdmin.classList.add('hidden');
+      } else {
+        tabAdminBtn.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-emerald-600 text-emerald-800 bg-white shadow-2xs transition';
+        tabLogsBtn.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 transition';
+        panelAdmin.classList.remove('hidden');
+        panelLogs.classList.add('hidden');
+      }
+    }
+
+    // Tambah Baris Input Guru Dinamik dalam Borang Pengurusan Jadual
+    function addDynamicTeacherRow(name = '', duty = '', note = '') {
+      const container = document.getElementById('dynamicTeacherRows');
+      const row = document.createElement('div');
+      row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 items-center teacher-form-row';
+      row.innerHTML = `
+        <div class="sm:col-span-4">
+          <input type="text" placeholder="Nama Guru (cth: Cikgu Aminah)" value="${escapeHtml(name)}" required class="row-name w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm focus:outline-none focus:border-emerald-600" />
+        </div>
+        <div class="sm:col-span-4">
+          <input type="text" placeholder="Tugasan / Pos Kawalan" value="${escapeHtml(duty)}" required class="row-duty w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm focus:outline-none focus:border-emerald-600" />
+        </div>
+        <div class="sm:col-span-3">
+          <input type="text" placeholder="Catatan khas (pilihan)" value="${escapeHtml(note)}" class="row-note w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm focus:outline-none focus:border-emerald-600" />
+        </div>
+        <div class="sm:col-span-1 flex justify-end">
+          <button type="button" class="remove-row-btn p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Buang baris">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `;
+
+      row.querySelector('.remove-row-btn').addEventListener('click', () => {
+        if (container.children.length > 1) {
+          row.remove();
+        } else {
+          showToast('Sekurang-kurangnya satu baris guru diperlukan.', 'warning');
+        }
+      });
+
+      container.appendChild(row);
+      lucide.createIcons({ nodes: [row] });
+    }
+
+    function initDefaultAdminFormRows() {
+      const container = document.getElementById('dynamicTeacherRows');
+      container.innerHTML = '';
+      addDynamicTeacherRow('', 'Ketua Minggu & Perhimpunan', '');
+      addDynamicTeacherRow('', 'Pintu Pagar Utama', '');
+      addDynamicTeacherRow('', 'Kantin & Kebersihan', '');
+    }
+
+    // Fungsi Global untuk Sunting / Padam Guru Individu
+    window.openEditTeacherModal = function (teacherIndex) {
+      const week = state.weeks[state.activeWeekIndex];
+      if (!week || !week.assignedTeachers[teacherIndex]) return;
+
+      const t = week.assignedTeachers[teacherIndex];
+      document.getElementById('editTeacherIndex').value = teacherIndex;
+      document.getElementById('editTeacherName').value = t.name || '';
+      document.getElementById('editTeacherDuty').value = t.duty || '';
+      document.getElementById('editTeacherNote').value = t.note || '';
+
+      const modal = document.getElementById('editTeacherModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.deleteTeacherFromWeek = async function (teacherIndex) {
+      const week = state.weeks[state.activeWeekIndex];
+      if (!week || !week.assignedTeachers[teacherIndex]) return;
+
+      const targetName = week.assignedTeachers[teacherIndex].name;
+      const confirmed = await showConfirmDialog(
+        'Padam Guru Bertugas',
+        `Adakah anda pasti mahu memadam "${targetName}" daripada jadual Minggu ${week.weekNumber}?`
+      );
+      if (!confirmed) return;
+
+      week.assignedTeachers.splice(teacherIndex, 1);
+      week.updatedAt = new Date().toISOString();
+      saveDataToStorage();
+      refreshAllViews();
+      showToast(`${targetName} telah dipadam daripada jadual.`);
+    };
+
+    // Padam Catatan Harian
+    window.deleteDutyLog = async function (logId) {
+      const confirmed = await showConfirmDialog(
+        'Padam Catatan Harian',
+        'Adakah anda pasti mahu memadam rekod laporan harian ini?'
+      );
+      if (!confirmed) return;
+
+      state.dutyLogs = state.dutyLogs.filter((l) => l.id !== logId);
+      saveDataToStorage();
+      renderDutyLogsSection();
+      showToast('Catatan harian telah dipadam.');
+    };
+
+    // Utiliti Keselamatan HTML & Inisial Nama
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getInitials(name) {
+      const cleaned = String(name || '')
+        .replace(/^(Cikgu|Ustaz|Ustazah|Puan|Encik|Dr\.?|Tn\.?|Pn\.?)\s+/i, '')
+        .trim();
+      const parts = cleaned.split(/\s+/);
+      if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    // Kemas kini semua komponen paparan
+    function refreshAllViews() {
+      renderNavigationControls();
+      renderMainDutyCard();
+      renderDutyLogsSection();
+      renderAdminAndTabs();
+    }
+
+    // Pendaftaran Event Listeners
+    function bindEvents() {
+      // Navigasi Minggu
+      document.getElementById('prevWeekBtn').addEventListener('click', () => {
+        if (state.activeWeekIndex > 0) {
+          state.activeWeekIndex -= 1;
+          refreshAllViews();
+        }
+      });
+
+      document.getElementById('nextWeekBtn').addEventListener('click', () => {
+        if (state.activeWeekIndex < state.weeks.length - 1) {
+          state.activeWeekIndex += 1;
+          refreshAllViews();
+        }
+      });
+
+      document.getElementById('thisWeekBtn').addEventListener('click', () => {
+        state.activeWeekIndex = findCurrentWeekIndex();
+        refreshAllViews();
+        showToast('Memaparkan jadual Minggu Semasa.');
+      });
+
+      document.getElementById('weekSelector').addEventListener('change', (e) => {
+        state.activeWeekIndex = Number(e.target.value);
+        refreshAllViews();
+      });
+
+      // Carian Masa Nyata
+      document.getElementById('searchDutyInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderMainDutyCard();
+      });
+
+      // Cetak Jadual
+      document.getElementById('printScheduleBtn').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Togol Mod Pentadbir
+      document.getElementById('adminModeToggle').addEventListener('change', (e) => {
+        state.isAdmin = e.target.checked;
+        saveDataToStorage();
+        refreshAllViews();
+        showToast(
+          state.isAdmin ? 'Mod Pentadbir diaktifkan.' : 'Mod Pentadbir dinyahaktifkan.',
+          state.isAdmin ? 'success' : 'warning'
+        );
+      });
+
+      document.getElementById('quickEnableAdminBtn').addEventListener('click', () => {
+        state.isAdmin = true;
+        saveDataToStorage();
+        refreshAllViews();
+        showToast('Mod Pentadbir diaktifkan.');
+      });
+
+      // Tab Navigasi
+      document.getElementById('tabLogsBtn').addEventListener('click', () => {
+        state.activeTab = 'logs';
+        renderAdminAndTabs();
+      });
+
+      document.getElementById('tabAdminBtn').addEventListener('click', () => {
+        state.activeTab = 'admin';
+        renderAdminAndTabs();
+      });
+
+      // Modal Sunting Guru
+      const closeEditModal = () => {
+        const modal = document.getElementById('editTeacherModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
+      document.getElementById('cancelEditTeacherBtn').addEventListener('click', closeEditModal);
+
+      document.getElementById('editTeacherForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const idx = Number(document.getElementById('editTeacherIndex').value);
+        const week = state.weeks[state.activeWeekIndex];
+        if (!week || !week.assignedTeachers[idx]) return;
+
+        week.assignedTeachers[idx] = {
+          name: document.getElementById('editTeacherName').value.trim(),
+          duty: document.getElementById('editTeacherDuty').value.trim(),
+          note: document.getElementById('editTeacherNote').value.trim()
+        };
+        week.updatedAt = new Date().toISOString();
+        saveDataToStorage();
+        closeEditModal();
+        refreshAllViews();
+        showToast('Maklumat guru bertugas berjaya dikemas kini.');
+      });
+
+      // Simpan Catatan Harian Guru Bertugas
+      document.getElementById('dailyLogForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const week = state.weeks[state.activeWeekIndex];
+        if (!week) return;
+
+        const newLog = {
+          id: 'log-' + Date.now(),
+          weekId: week.id,
+          date: document.getElementById('logDateInput').value,
+          teacherName: document.getElementById('logTeacherSelect').value,
+          category: document.getElementById('logCategorySelect').value,
+          summary: document.getElementById('logSummaryInput').value.trim(),
+          createdAt: new Date().toISOString()
+        };
+
+        state.dutyLogs.unshift(newLog);
+        saveDataToStorage();
+        document.getElementById('logSummaryInput').value = '';
+        renderDutyLogsSection();
+        showToast('Catatan harian berjaya disimpan.');
+      });
+
+      // Borang Pengurusan Jadual (Tambah Baris & Simpan Minggu)
+      document.getElementById('addTeacherRowBtn').addEventListener('click', () => {
+        addDynamicTeacherRow();
+      });
+
+      document.getElementById('loadCurrentToFormBtn').addEventListener('click', () => {
+        const week = state.weeks[state.activeWeekIndex];
+        if (!week) return;
+
+        document.getElementById('formWeekNumber').value = week.weekNumber;
+        document.getElementById('formStartDate').value = week.startDate;
+        document.getElementById('formEndDate').value = week.endDate;
+        document.getElementById('formWeekTheme').value = week.theme || '';
+
+        const container = document.getElementById('dynamicTeacherRows');
+        container.innerHTML = '';
+        (week.assignedTeachers || []).forEach((t) => {
+          addDynamicTeacherRow(t.name, t.duty, t.note);
+        });
+        showToast(`Data Minggu ${week.weekNumber} dimuatkan ke dalam borang.`);
+      });
+
+      document.getElementById('manageWeekForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const weekNumber = Number(document.getElementById('formWeekNumber').value);
+        const startDate = document.getElementById('formStartDate').value;
+        const endDate = document.getElementById('formEndDate').value;
+        const theme = document.getElementById('formWeekTheme').value.trim();
+
+        if (startDate > endDate) {
+          showToast('Tarikh mula tidak boleh melebihi tarikh tamat.', 'error');
+          return;
+        }
+
+        const rowEls = document.querySelectorAll('.teacher-form-row');
+        const assignedTeachers = [];
+        rowEls.forEach((row) => {
+          const name = row.querySelector('.row-name').value.trim();
+          const duty = row.querySelector('.row-duty').value.trim();
+          const note = row.querySelector('.row-note').value.trim();
+          if (name && duty) {
+            assignedTeachers.push({ name, duty, note });
+          }
+        });
+
+        if (assignedTeachers.length === 0) {
+          showToast('Sila masukkan sekurang-kurangnya seorang guru bertugas.', 'error');
+          return;
+        }
+
+        const docId = `minggu-${String(weekNumber).padStart(2, '0')}`;
+        const existingIdx = state.weeks.findIndex((w) => w.weekNumber === weekNumber || w.id === docId);
+
+        const weekPayload = {
+          id: docId,
+          weekNumber,
+          startDate,
+          endDate,
+          theme,
+          assignedTeachers,
+          updatedAt: new Date().toISOString()
+        };
+
+        if (existingIdx !== -1) {
+          state.weeks[existingIdx] = weekPayload;
+        } else {
+          state.weeks.push(weekPayload);
+        }
+
+        sortWeeks();
+        state.activeWeekIndex = state.weeks.findIndex((w) => w.id === docId);
+        saveDataToStorage();
+        refreshAllViews();
+        showToast(`Jadual Minggu ${weekNumber} berjaya disimpan!`);
+      });
+
+      // Reset Data Contoh
+      document.getElementById('resetDemoDataBtn').addEventListener('click', async () => {
+        const confirmed = await showConfirmDialog(
+          'Tetapkan Semula Data Contoh',
+          'Semua perubahan jadual dan catatan harian tempatan akan digantikan dengan data contoh asal. Teruskan?'
+        );
+        if (!confirmed) return;
+
+        const seed = generateDefaultSeedData();
+        state.weeks = seed.weeks;
+        state.dutyLogs = seed.dutyLogs;
+        sortWeeks();
+        state.activeWeekIndex = findCurrentWeekIndex();
+        saveDataToStorage();
+        refreshAllViews();
+        showToast('Data contoh berjaya ditetapkan semula.');
+      });
+    }
+
+    // Mula Aplikasi
+    window.addEventListener('DOMContentLoaded', () => {
+      renderTodayHeader();
+      loadDataFromStorage();
+      initDefaultAdminFormRows();
+      bindEvents();
+      refreshAllViews();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
