@@ -81,6 +81,51 @@
   <!-- Toast Notification Container (Ganti alert()) -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"></div>
 
+  <section id="authScreen" class="min-h-screen bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-700 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 sm:p-8">
+      <div class="text-center mb-6">
+        <div class="inline-flex p-3 rounded-2xl bg-emerald-50 text-emerald-700 mb-3">
+          <i data-lucide="calendar-check-2" class="w-8 h-8"></i>
+        </div>
+        <h1 class="font-display font-bold text-xl text-slate-900">Sistem Guru Bertugas Mingguan</h1>
+        <p class="text-sm text-slate-500 mt-1">Log masuk untuk meneruskan</p>
+      </div>
+      <p id="authNotice" class="hidden rounded-xl p-3 mb-4 text-sm" role="status" aria-live="polite"></p>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="loginEmail" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">E-mel</label>
+          <input id="loginEmail" type="email" autocomplete="username" required class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+        </div>
+        <div>
+          <label for="loginPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Kata laluan</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" required class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+        </div>
+        <button type="submit" class="w-full px-4 py-3 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800">Log Masuk</button>
+        <div class="flex justify-between text-sm">
+          <button id="resetPasswordBtn" type="button" class="text-emerald-700 hover:underline">Lupa kata laluan?</button>
+          <button id="showSignupBtn" type="button" class="text-emerald-700 hover:underline">Daftar akaun guru</button>
+        </div>
+      </form>
+      <form id="signupForm" class="hidden space-y-4">
+        <h2 class="font-display font-bold text-lg text-slate-900">Pendaftaran Akaun Guru</h2>
+        <div>
+          <label for="signupName" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nama guru</label>
+          <input id="signupName" type="text" autocomplete="name" maxlength="120" required class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+        </div>
+        <div>
+          <label for="signupEmail" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">E-mel</label>
+          <input id="signupEmail" type="email" autocomplete="email" required class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+        </div>
+        <div>
+          <label for="signupPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Kata laluan (sekurang-kurangnya 6 aksara)</label>
+          <input id="signupPassword" type="password" autocomplete="new-password" minlength="6" required class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+        </div>
+        <button type="submit" class="w-full px-4 py-3 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800">Hantar Pendaftaran</button>
+        <button id="showLoginBtn" type="button" class="w-full text-sm text-emerald-700 hover:underline">Kembali ke log masuk</button>
+      </form>
+    </div>
+  </section>
+
   <!-- Modal Pengesahan (Ganti confirm()) -->
   <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 transform transition-all">
@@ -130,13 +175,13 @@
   </div>
 
   <!-- Header Rasmi Cetakan Sahaja -->
-  <div class="print-header text-center border-b-2 border-slate-800 pb-3 mb-4">
+  <div id="printHeader" class="print-header hidden text-center border-b-2 border-slate-800 pb-3 mb-4">
     <h1 class="text-xl font-bold uppercase tracking-wide">Jadual Guru Bertugas Mingguan</h1>
     <p class="text-sm text-slate-600">Rekod Rasmi Pengurusan Sekolah & Disiplin</p>
   </div>
 
   <!-- Top Header Utama -->
-  <header class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 text-white shadow-md sticky top-0 z-30 no-print">
+  <header id="appHeader" class="hidden bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 text-white shadow-md sticky top-0 z-30 no-print">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <!-- Identiti & Tarikh -->
@@ -162,15 +207,10 @@
         <!-- Bar Kawalan Navigasi & Mod Pentadbir -->
         <div class="flex flex-wrap items-center gap-2">
           <span id="authStatus" class="text-xs text-emerald-100" aria-live="polite">Menyambung ke Firestore...</span>
-          <!-- Togol Mod Pentadbir -->
-          <label class="inline-flex items-center gap-2 bg-emerald-950/50 hover:bg-emerald-950/70 border border-emerald-600/40 px-3 py-2 rounded-xl cursor-pointer transition select-none">
-            <input type="checkbox" id="adminModeToggle" class="sr-only peer" />
-            <div class="w-8 h-4.5 bg-emerald-950 rounded-full peer peer-checked:bg-amber-400 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-3.5"></div>
-            <span class="text-xs font-semibold text-emerald-100 flex items-center gap-1">
-              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-300"></i>
-              Mod Pentadbir
-            </span>
-          </label>
+          <button id="logoutBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white border border-white/15 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>Log Keluar</span>
+          </button>
 
           <!-- Butang Cetak -->
           <button id="printScheduleBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white border border-white/15 transition">
@@ -208,7 +248,7 @@
   </header>
 
   <!-- Kandungan Utama -->
-  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+  <main id="appMain" class="hidden max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
 
     <!-- Kad Utama Jadual Guru Bertugas Mingguan -->
     <section class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden print-card">
@@ -348,6 +388,7 @@
               <textarea
                 id="logSummaryInput"
                 rows="3"
+                maxlength="2000"
                 required
                 placeholder="Contoh: Perhimpunan pagi berjalan lancar. Kebersihan kantin memuaskan, tiada kes lewat direkodkan."
                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600"
@@ -390,16 +431,27 @@
           </div>
           <h3 class="font-display font-bold text-lg text-slate-900">Mod Pentadbir Diperlukan</h3>
           <p class="text-sm text-slate-600 mt-1 mb-4">
-            Sila aktifkan togol <strong>Mod Pentadbir</strong> di bahagian atas halaman untuk menambah minggu baharu, mengemas kini jadual, atau menetapkan semula data contoh.
+            Bahagian ini hanya boleh digunakan oleh akaun pentadbir yang telah diluluskan.
           </p>
-          <button id="quickEnableAdminBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white transition">
-            <i data-lucide="unlock" class="w-4 h-4"></i>
-            <span>Aktifkan Mod Pentadbir Sekarang</span>
-          </button>
         </div>
 
         <!-- Borang Pengurusan Jadual (Kelihatan apabila Mod Pentadbir aktif) -->
         <div id="adminEditorContent" class="hidden space-y-6">
+          <section id="teacherApprovalPanel" class="bg-violet-50/70 border border-violet-200 rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-display font-bold text-base text-slate-900">Kelulusan Akaun Guru</h3>
+                <p class="text-xs text-slate-600 mt-1">Guru hanya boleh log masuk selepas akaunnya diluluskan.</p>
+              </div>
+              <button id="refreshTeacherApprovalsBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-violet-100 text-violet-800 border border-violet-200">
+                Muat Semula Senarai
+              </button>
+            </div>
+            <div id="teacherApprovalList" class="mt-4 space-y-2">
+              <p class="text-sm text-slate-500">Tekan “Muat Semula Senarai” untuk melihat permohonan.</p>
+            </div>
+          </section>
+
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
               <h3 class="font-display font-bold text-lg text-slate-900">Tambah / Kemas Kini Jadual Minggu</h3>
@@ -466,7 +518,7 @@
   </main>
 
   <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200/80 py-4 px-4 sm:px-6 mt-auto no-print">
+  <footer id="appFooter" class="hidden bg-white border-t border-slate-200/80 py-4 px-4 sm:px-6 mt-auto no-print">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <p>Sistem Guru Bertugas Mingguan • Data disegerakkan melalui Cloud Firestore</p>
       <p>Reka Bentuk Responsif Sekolah Malaysia</p>
@@ -475,15 +527,28 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      sendPasswordResetEmail,
+      sendEmailVerification,
+      deleteUser,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
     import {
       getFirestore,
       collection,
       doc,
       setDoc,
+      updateDoc,
+      getDoc,
       getDocs,
       deleteDoc,
       writeBatch,
+      query,
+      where,
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 
@@ -499,6 +564,12 @@
     const firebaseApp = initializeApp(firebaseConfig);
     const db = getFirestore(firebaseApp);
     const auth = getAuth(firebaseApp);
+    const SUPER_ADMIN_EMAILS = [
+      'smuakhairiahbs@yik.edu.my',
+      'asrimohdzain@gmail.com',
+      'sitinurnabihah950822@gmail.com',
+      'harithcy@gmail.com'
+    ].map((email) => email.trim().toLowerCase());
 
     /**
      * =========================================================================
@@ -511,8 +582,7 @@
 
     const STORAGE_KEYS = {
       WEEKS: 'sgbm_firestore_weeks_v1',
-      LOGS: 'sgbm_firestore_dutyLogs_v1',
-      ADMIN: 'sgbm_admin_mode_v1'
+      LOGS: 'sgbm_firestore_dutyLogs_v1'
     };
 
     // Keadaan Aplikasi (Application State)
@@ -521,6 +591,7 @@
       dutyLogs: [],
       activeWeekIndex: 0,
       isAdmin: false,
+      userProfile: null,
       searchQuery: '',
       activeTab: 'logs' // 'logs' | 'admin'
     };
@@ -532,7 +603,10 @@
     let remoteWeeksHadDocuments = false;
     let remoteLogsHadDocuments = false;
     let migrationPromptedForUid = null;
-    let anonymousSignInStarted = false;
+    let firestoreUnsubscribers = [];
+    let authFlowInProgress = false;
+    let currentAuthCheckUid = null;
+    let authCheckGeneration = 0;
 
     // Utiliti Tarikh Tempatan (YYYY-MM-DD)
     function toISODate(dateObj) {
@@ -653,7 +727,6 @@
       try {
         const rawWeeks = localStorage.getItem(STORAGE_KEYS.WEEKS);
         const rawLogs = localStorage.getItem(STORAGE_KEYS.LOGS);
-        const rawAdmin = localStorage.getItem(STORAGE_KEYS.ADMIN);
 
         if (rawWeeks && rawLogs) {
           state.weeks = JSON.parse(rawWeeks);
@@ -665,7 +738,6 @@
           saveDataToStorage();
         }
 
-        state.isAdmin = rawAdmin === 'true';
         sortWeeks();
         state.activeWeekIndex = findCurrentWeekIndex();
       } catch (err) {
@@ -681,20 +753,277 @@
       try {
         localStorage.setItem(STORAGE_KEYS.WEEKS, JSON.stringify(state.weeks));
         localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(state.dutyLogs));
-        localStorage.setItem(STORAGE_KEYS.ADMIN, String(state.isAdmin));
       } catch (err) {
         showToast('Gagal menyimpan ke storan pelayar.', 'error');
       }
     }
 
+    function setAuthNotice(message, type = 'info') {
+      const notice = document.getElementById('authNotice');
+      notice.textContent = message;
+      notice.className = type === 'error'
+        ? 'rounded-xl p-3 mb-4 text-sm bg-rose-50 text-rose-800 border border-rose-200'
+        : 'rounded-xl p-3 mb-4 text-sm bg-amber-50 text-amber-800 border border-amber-200';
+      notice.classList.toggle('hidden', !message);
+    }
+
+    function showAuthScreen(message, type = 'info') {
+      stopFirestoreSync();
+      appReady = false;
+      state.userProfile = null;
+      state.isAdmin = false;
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('appHeader').classList.add('hidden');
+      document.getElementById('appMain').classList.add('hidden');
+      document.getElementById('appFooter').classList.add('hidden');
+      document.getElementById('printHeader').classList.add('hidden');
+      document.getElementById('authStatus').textContent = 'Sila log masuk';
+      if (message) setAuthNotice(message, type);
+    }
+
+    function showLoginForm() {
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('signupForm').classList.add('hidden');
+    }
+
+    function showSignupForm() {
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('signupForm').classList.remove('hidden');
+      setAuthNotice('', 'info');
+    }
+
+    function enterSystem(profile) {
+      const role = String(profile.role || '').trim().toLowerCase();
+      state.userProfile = profile;
+      state.isAdmin = role === 'admin' || role === 'super_admin';
+      state.activeTab = 'logs';
+
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appHeader').classList.remove('hidden');
+      document.getElementById('appMain').classList.remove('hidden');
+      document.getElementById('appFooter').classList.remove('hidden');
+      document.getElementById('printHeader').classList.remove('hidden');
+      document.getElementById('authStatus').textContent = state.isAdmin
+        ? `Pentadbir: ${profile.teacherName || profile.email}`
+        : `Guru: ${profile.teacherName || profile.email}`;
+      setAuthNotice('', 'info');
+
+      renderTodayHeader();
+      loadDataFromStorage();
+      initDefaultAdminFormRows();
+      appReady = true;
+      startFirestoreSync();
+      refreshAllViews();
+      lucide.createIcons();
+      if (state.isAdmin) void renderTeacherApprovalList();
+    }
+
+    async function completeLogin(user, generation) {
+      const email = String(user.email || '').trim().toLowerCase();
+      try {
+        let profile;
+        if (SUPER_ADMIN_EMAILS.includes(email)) {
+          if (!user.emailVerified) {
+            await sendEmailVerification(user);
+            await signOut(auth);
+            showLoginForm();
+            setAuthNotice('Akaun pentadbir perlu mengesahkan e-mel dahulu. Pautan pengesahan telah dihantar.', 'info');
+            return;
+          }
+
+          const profileRef = doc(db, 'userProfiles', user.uid);
+          const existingProfile = await getDoc(profileRef);
+          const existing = existingProfile.exists() ? existingProfile.data() : null;
+          const now = new Date().toISOString();
+          profile = {
+            uid: user.uid,
+            role: 'admin',
+            active: true,
+            status: 'active',
+            email,
+            teacherName: existing ? existing.teacherName : 'Pentadbir',
+            createdAt: existing ? existing.createdAt : now,
+            updatedAt: now
+          };
+          await setDoc(profileRef, profile, { merge: true });
+        } else {
+          const profileSnapshot = await getDoc(doc(db, 'userProfiles', user.uid));
+          if (!profileSnapshot.exists()) {
+            await signOut(auth);
+            showLoginForm();
+            setAuthNotice('Akaun belum didaftarkan. Sila daftar sebagai guru terlebih dahulu.', 'error');
+            return;
+          }
+
+          profile = { uid: user.uid, ...profileSnapshot.data() };
+          if (profile.active !== true || (profile.role !== 'admin' && profile.status !== 'active')) {
+            await signOut(auth);
+            showLoginForm();
+            setAuthNotice(
+              profile.status === 'pending'
+                ? 'Akaun guru anda masih menunggu kelulusan pentadbir.'
+                : 'Akaun ini belum aktif. Sila hubungi pentadbir.',
+              'info'
+            );
+            return;
+          }
+          if (profile.role !== 'teacher' && profile.role !== 'admin') {
+            await signOut(auth);
+            showLoginForm();
+            setAuthNotice('Peranan akaun ini tidak dibenarkan masuk ke sistem.', 'error');
+            return;
+          }
+        }
+
+        if (generation !== authCheckGeneration || auth.currentUser?.uid !== user.uid) return;
+        enterSystem({ ...profile, email });
+      } catch (err) {
+        console.error('Pengesahan akaun gagal:', err);
+        showLoginForm();
+        setAuthNotice(`Gagal mengesahkan akaun: ${err.message || err}`, 'error');
+        if (auth.currentUser?.uid === user.uid) {
+          try {
+            await signOut(auth);
+          } catch (signOutError) {
+            console.error('Gagal log keluar selepas pengesahan gagal:', signOutError);
+          }
+        }
+      }
+    }
+
+    async function registerTeacher(name, email, password) {
+      let createdUser = null;
+      authFlowInProgress = true;
+      try {
+        const credential = await createUserWithEmailAndPassword(auth, email, password);
+        createdUser = credential.user;
+        await setDoc(doc(db, 'userProfiles', createdUser.uid), {
+          role: 'teacher',
+          active: false,
+          status: 'pending',
+          email,
+          teacherName: name,
+          createdAt: new Date().toISOString()
+        });
+        await signOut(auth);
+        document.getElementById('signupForm').reset();
+        showLoginForm();
+        setAuthNotice('Pendaftaran berjaya dihantar. Akaun guru perlu diluluskan oleh pentadbir sebelum boleh log masuk.', 'info');
+      } catch (err) {
+        console.error('Pendaftaran akaun guru gagal:', err);
+        let accountNeedsAdminHelp = false;
+        if (createdUser && auth.currentUser?.uid === createdUser.uid) {
+          try {
+            await deleteUser(createdUser);
+          } catch (deleteError) {
+            console.error('Gagal membatalkan akaun selepas pendaftaran gagal:', deleteError);
+            accountNeedsAdminHelp = true;
+            try {
+              await signOut(auth);
+            } catch (signOutError) {
+              console.error('Gagal log keluar selepas pendaftaran gagal:', signOutError);
+            }
+          }
+        }
+        setAuthNotice(
+          `Pendaftaran gagal: ${err.message || err}${accountNeedsAdminHelp ? ' Akaun telah diwujudkan tetapi profilnya gagal disimpan; sila hubungi pentadbir.' : ''}`,
+          'error'
+        );
+      } finally {
+        authFlowInProgress = false;
+      }
+    }
+
+    async function renderTeacherApprovalList() {
+      if (!state.isAdmin) return;
+      const container = document.getElementById('teacherApprovalList');
+      container.innerHTML = '<p class="text-sm text-slate-500">Memuatkan permohonan...</p>';
+      try {
+        const pendingSnapshot = await getDocs(query(
+          collection(db, 'userProfiles'),
+          where('status', '==', 'pending')
+        ));
+        const pending = pendingSnapshot.docs
+          .sort((a, b) => String(a.data().createdAt || '').localeCompare(String(b.data().createdAt || '')));
+        if (pending.length === 0) {
+          container.innerHTML = '<p class="text-sm text-slate-500">Tiada permohonan akaun guru.</p>';
+          return;
+        }
+        container.innerHTML = pending.map((item) => {
+          const profile = item.data();
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-violet-100 rounded-xl p-3">
+              <div class="text-sm">
+                <p class="font-semibold text-slate-800">${escapeHtml(profile.teacherName || 'Guru')}</p>
+                <p class="text-xs text-slate-500">${escapeHtml(profile.email || '')}</p>
+              </div>
+              <button type="button" class="approveTeacherBtn px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white" data-uid="${escapeHtml(item.id)}">
+                Luluskan
+              </button>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Gagal memuatkan permohonan guru:', err);
+        container.innerHTML = '<p class="text-sm text-rose-700">Gagal memuatkan senarai. Cuba semula.</p>';
+        showToast(`Gagal memuatkan permohonan guru: ${err.message || err}`, 'error');
+      }
+    }
+
+    async function approveTeacherAccount(uid) {
+      if (!state.isAdmin || !uid) return;
+      try {
+        await updateDoc(doc(db, 'userProfiles', uid), {
+          active: true,
+          status: 'active',
+          approvedAt: new Date().toISOString()
+        });
+        showToast('Akaun guru berjaya diluluskan.');
+        await renderTeacherApprovalList();
+      } catch (err) {
+        console.error('Gagal meluluskan akaun guru:', err);
+        showToast(`Gagal meluluskan akaun: ${err.message || err}`, 'error');
+      }
+    }
+
+    window.approveTeacherAccount = approveTeacherAccount;
+
+    function watchAuthState() {
+      onAuthStateChanged(auth, (user) => {
+        if (authFlowInProgress) return;
+        if (!user) {
+          currentAuthCheckUid = null;
+          authCheckGeneration += 1;
+          migrationPromptedForUid = null;
+          showAuthScreen();
+          showLoginForm();
+          return;
+        }
+        if (currentAuthCheckUid === user.uid) return;
+        currentAuthCheckUid = user.uid;
+        const generation = ++authCheckGeneration;
+        void completeLogin(user, generation);
+      }, (err) => {
+        console.error('Gagal menyemak sesi log masuk:', err);
+        showAuthScreen(`Sambungan akaun gagal: ${err.message || err}`, 'error');
+      });
+    }
+
     function requireSignedIn() {
-      if (auth.currentUser) return true;
-      showToast('Sambungan Firestore belum sedia. Cuba simpan semula sebentar lagi.', 'warning');
+      if (auth.currentUser && state.userProfile && state.userProfile.active === true) return true;
+      showToast('Sesi log masuk tidak sah. Sila log masuk semula.', 'error');
+      void signOut(auth);
+      return false;
+    }
+
+    function requireAdmin() {
+      if (requireSignedIn() && state.isAdmin) return true;
+      showToast('Tindakan ini hanya dibenarkan untuk pentadbir.', 'error');
       return false;
     }
 
     async function saveCloudDocument(collectionName, documentId, data, errorMessage) {
-      if (!requireSignedIn()) return false;
+      if (collectionName === 'weeks' ? !requireAdmin() : !requireSignedIn()) return false;
       try {
         await setDoc(doc(db, collectionName, documentId), data);
         return true;
@@ -706,7 +1035,7 @@
     }
 
     async function deleteCloudDocument(collectionName, documentId, errorMessage) {
-      if (!requireSignedIn()) return false;
+      if (!requireAdmin()) return false;
       try {
         await deleteDoc(doc(db, collectionName, documentId));
         return true;
@@ -718,7 +1047,7 @@
     }
 
     async function replaceFirestoreData(seed) {
-      if (!requireSignedIn()) return false;
+      if (!requireAdmin()) return false;
       try {
         const [weeksSnapshot, logsSnapshot] = await Promise.all([
           getDocs(collection(db, 'weeks')),
@@ -750,6 +1079,7 @@
     async function maybeMigrateLocalData() {
       const user = auth.currentUser;
       if (
+        !state.isAdmin ||
         !user ||
         !remoteWeeksLoaded ||
         !remoteLogsLoaded ||
@@ -803,7 +1133,12 @@
     }
 
     function startFirestoreSync() {
-      onSnapshot(collection(db, 'weeks'), { includeMetadataChanges: true }, (snapshot) => {
+      stopFirestoreSync();
+      remoteWeeksLoaded = false;
+      remoteLogsLoaded = false;
+      remoteWeeksHadDocuments = false;
+      remoteLogsHadDocuments = false;
+      firestoreUnsubscribers.push(onSnapshot(collection(db, 'weeks'), { includeMetadataChanges: true }, (snapshot) => {
         if (snapshot.metadata.fromCache) return;
         remoteWeeksLoaded = true;
         remoteWeeksEmpty = snapshot.empty;
@@ -826,9 +1161,9 @@
       }, (err) => {
         console.error('Gagal membaca koleksi weeks:', err);
         showToast(`Gagal membaca jadual daripada Firestore: ${err.message || err}`, 'error');
-      });
+      }));
 
-      onSnapshot(collection(db, 'dutyLogs'), { includeMetadataChanges: true }, (snapshot) => {
+      firestoreUnsubscribers.push(onSnapshot(collection(db, 'dutyLogs'), { includeMetadataChanges: true }, (snapshot) => {
         if (snapshot.metadata.fromCache) return;
         remoteLogsLoaded = true;
         remoteLogsEmpty = snapshot.empty;
@@ -848,7 +1183,12 @@
       }, (err) => {
         console.error('Gagal membaca koleksi dutyLogs:', err);
         showToast(`Gagal membaca laporan daripada Firestore: ${err.message || err}`, 'error');
-      });
+      }));
+    }
+
+    function stopFirestoreSync() {
+      firestoreUnsubscribers.forEach((unsubscribe) => unsubscribe());
+      firestoreUnsubscribers = [];
     }
 
     function sortWeeks() {
@@ -1196,12 +1536,12 @@
 
     // Kemas kini UI Mod Pentadbir & Tab
     function renderAdminAndTabs() {
-      const toggle = document.getElementById('adminModeToggle');
-      toggle.checked = state.isAdmin;
-
       const lockPill = document.getElementById('adminLockPill');
       const lockedNotice = document.getElementById('adminLockedNotice');
       const editorContent = document.getElementById('adminEditorContent');
+      const tabAdminBtn = document.getElementById('tabAdminBtn');
+
+      if (!state.isAdmin && state.activeTab === 'admin') state.activeTab = 'logs';
 
       if (state.isAdmin) {
         lockPill.textContent = 'Aktif';
@@ -1216,7 +1556,6 @@
       }
 
       const tabLogsBtn = document.getElementById('tabLogsBtn');
-      const tabAdminBtn = document.getElementById('tabAdminBtn');
       const panelLogs = document.getElementById('panelLogs');
       const panelAdmin = document.getElementById('panelAdmin');
 
@@ -1231,6 +1570,7 @@
         panelAdmin.classList.remove('hidden');
         panelLogs.classList.add('hidden');
       }
+      tabAdminBtn.classList.toggle('hidden', !state.isAdmin);
     }
 
     // Tambah Baris Input Guru Dinamik dalam Borang Pengurusan Jadual
@@ -1294,7 +1634,7 @@
     window.deleteTeacherFromWeek = async function (teacherIndex) {
       const week = state.weeks[state.activeWeekIndex];
       if (!week || !week.assignedTeachers[teacherIndex]) return;
-      if (!requireSignedIn()) return;
+      if (!requireAdmin()) return;
 
       const targetName = week.assignedTeachers[teacherIndex].name;
       const confirmed = await showConfirmDialog(
@@ -1317,7 +1657,7 @@
 
     // Padam Catatan Harian
     window.deleteDutyLog = async function (logId) {
-      if (!requireSignedIn()) return;
+      if (!requireAdmin()) return;
       const confirmed = await showConfirmDialog(
         'Padam Catatan Harian',
         'Adakah anda pasti mahu memadam rekod laporan harian ini?'
@@ -1360,6 +1700,69 @@
 
     // Pendaftaran Event Listeners
     function bindEvents() {
+      document.getElementById('showSignupBtn').addEventListener('click', showSignupForm);
+      document.getElementById('showLoginBtn').addEventListener('click', () => {
+        showLoginForm();
+        setAuthNotice('', 'info');
+      });
+
+      document.getElementById('loginForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        const password = document.getElementById('loginPassword').value;
+        try {
+          await signInWithEmailAndPassword(auth, email, password);
+        } catch (err) {
+          console.error('Log masuk gagal:', err);
+          setAuthNotice(`Log masuk gagal: ${err.message || err}`, 'error');
+        }
+      });
+
+      document.getElementById('signupForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const name = document.getElementById('signupName').value.trim();
+        const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+        const password = document.getElementById('signupPassword').value;
+        if (!name || name.length > 120) {
+          setAuthNotice('Nama guru mesti diisi dan tidak melebihi 120 aksara.', 'error');
+          return;
+        }
+        await registerTeacher(name, email, password);
+      });
+
+      document.getElementById('resetPasswordBtn').addEventListener('click', async () => {
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        if (!email) {
+          setAuthNotice('Masukkan e-mel pada ruangan log masuk untuk menetapkan semula kata laluan.', 'error');
+          return;
+        }
+        try {
+          await sendPasswordResetEmail(auth, email);
+          setAuthNotice('Pautan menetapkan semula kata laluan telah dihantar ke e-mel anda.', 'info');
+        } catch (err) {
+          console.error('Permintaan tetapan semula kata laluan gagal:', err);
+          setAuthNotice(`Gagal menghantar pautan tetapan semula: ${err.message || err}`, 'error');
+        }
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', async () => {
+        try {
+          await signOut(auth);
+        } catch (err) {
+          console.error('Log keluar gagal:', err);
+          showToast(`Log keluar gagal: ${err.message || err}`, 'error');
+        }
+      });
+
+      document.getElementById('refreshTeacherApprovalsBtn').addEventListener('click', () => {
+        void renderTeacherApprovalList();
+      });
+
+      document.getElementById('teacherApprovalList').addEventListener('click', (event) => {
+        const button = event.target.closest('.approveTeacherBtn');
+        if (button) void approveTeacherAccount(button.dataset.uid);
+      });
+
       // Navigasi Minggu
       document.getElementById('prevWeekBtn').addEventListener('click', () => {
         if (state.activeWeekIndex > 0) {
@@ -1397,29 +1800,6 @@
         window.print();
       });
 
-      // Togol Mod Pentadbir
-      document.getElementById('adminModeToggle').addEventListener('change', (e) => {
-        if (e.target.checked && !requireSignedIn()) {
-          e.target.checked = false;
-          return;
-        }
-        state.isAdmin = e.target.checked;
-        saveDataToStorage();
-        refreshAllViews();
-        showToast(
-          state.isAdmin ? 'Mod Pentadbir diaktifkan.' : 'Mod Pentadbir dinyahaktifkan.',
-          state.isAdmin ? 'success' : 'warning'
-        );
-      });
-
-      document.getElementById('quickEnableAdminBtn').addEventListener('click', () => {
-        if (!requireSignedIn()) return;
-        state.isAdmin = true;
-        saveDataToStorage();
-        refreshAllViews();
-        showToast('Mod Pentadbir diaktifkan.');
-      });
-
       // Tab Navigasi
       document.getElementById('tabLogsBtn').addEventListener('click', () => {
         state.activeTab = 'logs';
@@ -1427,8 +1807,10 @@
       });
 
       document.getElementById('tabAdminBtn').addEventListener('click', () => {
+        if (!requireAdmin()) return;
         state.activeTab = 'admin';
         renderAdminAndTabs();
+        void renderTeacherApprovalList();
       });
 
       // Modal Sunting Guru
@@ -1443,7 +1825,7 @@
 
       document.getElementById('editTeacherForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!requireSignedIn()) return;
+        if (!requireAdmin()) return;
         const idx = Number(document.getElementById('editTeacherIndex').value);
         const week = state.weeks[state.activeWeekIndex];
         if (!week || !week.assignedTeachers[idx]) return;
@@ -1481,7 +1863,8 @@
           teacherName: document.getElementById('logTeacherSelect').value,
           category: document.getElementById('logCategorySelect').value,
           summary: document.getElementById('logSummaryInput').value.trim(),
-          createdAt: new Date().toISOString()
+          createdAt: new Date().toISOString(),
+          submittedByUid: auth.currentUser.uid
         };
 
         if (!await saveCloudDocument('dutyLogs', newLog.id, newLog, 'Gagal menyimpan catatan harian.')) return;
@@ -1516,7 +1899,7 @@
 
       document.getElementById('manageWeekForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!requireSignedIn()) return;
+        if (!requireAdmin()) return;
         const weekNumber = Number(document.getElementById('formWeekNumber').value);
         const startDate = document.getElementById('formStartDate').value;
         const endDate = document.getElementById('formEndDate').value;
@@ -1572,7 +1955,7 @@
 
       // Reset Data Contoh
       document.getElementById('resetDemoDataBtn').addEventListener('click', async () => {
-        if (!requireSignedIn()) return;
+        if (!requireAdmin()) return;
         const confirmed = await showConfirmDialog(
           'Tetapkan Semula Data Contoh',
           'Semua jadual dan catatan dalam Firestore akan digantikan dengan data contoh asal. Teruskan?'
@@ -1593,42 +1976,10 @@
 
     // Mula Aplikasi
     window.addEventListener('DOMContentLoaded', () => {
-      renderTodayHeader();
-      loadDataFromStorage();
-      initDefaultAdminFormRows();
       bindEvents();
-      startFirestoreSync();
-      onAuthStateChanged(auth, (user) => {
-        const status = document.getElementById('authStatus');
-        status.textContent = user ? 'Simpanan awan aktif' : 'Menyambung ke Firestore...';
-
-        if (!user) {
-          state.isAdmin = false;
-          migrationPromptedForUid = null;
-          saveDataToStorage();
-          if (!anonymousSignInStarted) {
-            anonymousSignInStarted = true;
-            signInAnonymously(auth).catch((err) => {
-              console.error('Log masuk tanpa nama Firebase gagal:', err);
-              status.textContent = 'Sambungan Firestore gagal';
-              const setupHint = ['auth/configuration-not-found', 'auth/operation-not-allowed'].includes(err.code)
-                ? ' Aktifkan Firebase Authentication dan penyedia Anonymous dalam Firebase Console.'
-                : '';
-              showToast(`Sambungan Firestore gagal: ${err.message || err}${setupHint}`, 'error');
-            });
-          }
-        } else {
-          void maybeMigrateLocalData();
-        }
-
-        if (appReady) refreshAllViews();
-      }, (err) => {
-        console.error('Gagal mendapatkan status log masuk:', err);
-        document.getElementById('authStatus').textContent = 'Sambungan Firestore gagal';
-        showToast(`Gagal menyemak sambungan Firestore: ${err.message || err}`, 'error');
-      });
-      appReady = true;
-      refreshAllViews();
+      showAuthScreen();
+      showLoginForm();
+      watchAuthState();
       lucide.createIcons();
     });
   </script>
