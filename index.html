@@ -98,6 +98,33 @@
     </div>
   </div>
 
+  <div id="authModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-bold text-lg text-slate-900">Log Masuk untuk Simpan</h3>
+        <button id="closeAuthModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100" aria-label="Tutup">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-slate-600 mb-4">Log masuk dengan akaun yang telah didaftarkan untuk aplikasi ini.</p>
+      <form id="authForm" class="space-y-4">
+        <div>
+          <label for="authEmail" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">E-mel</label>
+          <input id="authEmail" type="email" autocomplete="username" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+        </div>
+        <div>
+          <label for="authPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Kata laluan</label>
+          <input id="authPassword" type="password" autocomplete="current-password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+        </div>
+        <p id="authError" class="hidden text-sm text-rose-700" role="alert"></p>
+        <div class="flex justify-end gap-2">
+          <button id="cancelAuthBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200">Batal</button>
+          <button type="submit" class="px-4 py-2.5 rounded-xl text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800">Log Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Sunting Guru Individu -->
   <div id="editTeacherModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
@@ -161,6 +188,15 @@
 
         <!-- Bar Kawalan Navigasi & Mod Pentadbir -->
         <div class="flex flex-wrap items-center gap-2">
+          <span id="authStatus" class="text-xs text-emerald-100" aria-live="polite">Bacaan awam</span>
+          <button id="signInBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white border border-white/15 transition">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Log Masuk</span>
+          </button>
+          <button id="signOutBtn" type="button" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white border border-white/15 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>Log Keluar</span>
+          </button>
           <!-- Togol Mod Pentadbir -->
           <label class="inline-flex items-center gap-2 bg-emerald-950/50 hover:bg-emerald-950/70 border border-emerald-600/40 px-3 py-2 rounded-xl cursor-pointer transition select-none">
             <input type="checkbox" id="adminModeToggle" class="sr-only peer" />
@@ -467,13 +503,24 @@
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200/80 py-4 px-4 sm:px-6 mt-auto no-print">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <p>Sistem Guru Bertugas Mingguan • Mod Simulasi Tempatan (Sedia untuk GitHub Pages & Cloud Firestore)</p>
+      <p>Sistem Guru Bertugas Mingguan • Data disegerakkan melalui Cloud Firestore</p>
       <p>Reka Bentuk Responsif Sekolah Malaysia</p>
     </div>
   </footer>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      getDocs,
+      deleteDoc,
+      writeBatch,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCLgkjsn45WtgQCtqVENqPWMAKfR3xtCqA",
@@ -484,10 +531,10 @@
       appId: "1:103529523665:web:708a07cac94e9abe3818f0"
     };
 
-    window.firebaseApp = initializeApp(firebaseConfig);
-  </script>
+    const firebaseApp = initializeApp(firebaseConfig);
+    const db = getFirestore(firebaseApp);
+    const auth = getAuth(firebaseApp);
 
-  <script>
     /**
      * =========================================================================
      * SISTEM GURU BERTUGAS MINGGUAN (STRUKTUR SEIRAS CLOUD FIRESTORE)
@@ -512,6 +559,14 @@
       searchQuery: '',
       activeTab: 'logs' // 'logs' | 'admin'
     };
+    let appReady = false;
+    let remoteWeeksLoaded = false;
+    let remoteLogsLoaded = false;
+    let remoteWeeksEmpty = false;
+    let remoteLogsEmpty = false;
+    let remoteWeeksHadDocuments = false;
+    let remoteLogsHadDocuments = false;
+    let migrationPromptedForUid = null;
 
     // Utiliti Tarikh Tempatan (YYYY-MM-DD)
     function toISODate(dateObj) {
@@ -664,6 +719,185 @@
       } catch (err) {
         showToast('Gagal menyimpan ke storan pelayar.', 'error');
       }
+    }
+
+    function openAuthModal() {
+      const modal = document.getElementById('authModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('authError').classList.add('hidden');
+      document.getElementById('authEmail').focus();
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('authModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function requireSignedIn() {
+      if (auth.currentUser) return true;
+      showToast('Sila log masuk untuk menyimpan perubahan ke Firestore.', 'warning');
+      openAuthModal();
+      return false;
+    }
+
+    async function saveCloudDocument(collectionName, documentId, data, errorMessage) {
+      if (!requireSignedIn()) return false;
+      try {
+        await setDoc(doc(db, collectionName, documentId), data);
+        return true;
+      } catch (err) {
+        console.error(`Firestore ${collectionName}/${documentId}:`, err);
+        showToast(`${errorMessage} ${err.message || err}`, 'error');
+        return false;
+      }
+    }
+
+    async function deleteCloudDocument(collectionName, documentId, errorMessage) {
+      if (!requireSignedIn()) return false;
+      try {
+        await deleteDoc(doc(db, collectionName, documentId));
+        return true;
+      } catch (err) {
+        console.error(`Firestore padam ${collectionName}/${documentId}:`, err);
+        showToast(`${errorMessage} ${err.message || err}`, 'error');
+        return false;
+      }
+    }
+
+    async function replaceFirestoreData(seed) {
+      if (!requireSignedIn()) return false;
+      try {
+        const [weeksSnapshot, logsSnapshot] = await Promise.all([
+          getDocs(collection(db, 'weeks')),
+          getDocs(collection(db, 'dutyLogs'))
+        ]);
+        const operations = [
+          ...weeksSnapshot.docs.map((item) => ({ type: 'delete', ref: item.ref })),
+          ...logsSnapshot.docs.map((item) => ({ type: 'delete', ref: item.ref })),
+          ...seed.weeks.map((week) => ({ type: 'set', ref: doc(db, 'weeks', week.id), data: week })),
+          ...seed.dutyLogs.map((log) => ({ type: 'set', ref: doc(db, 'dutyLogs', log.id), data: log }))
+        ];
+
+        for (let index = 0; index < operations.length; index += 400) {
+          const batch = writeBatch(db);
+          operations.slice(index, index + 400).forEach((operation) => {
+            if (operation.type === 'delete') batch.delete(operation.ref);
+            else batch.set(operation.ref, operation.data);
+          });
+          await batch.commit();
+        }
+        return true;
+      } catch (err) {
+        console.error('Gagal menetapkan semula data Firestore:', err);
+        showToast(`Gagal menetapkan semula data Firestore: ${err.message || err}`, 'error');
+        return false;
+      }
+    }
+
+    async function maybeMigrateLocalData() {
+      const user = auth.currentUser;
+      if (
+        !user ||
+        !remoteWeeksLoaded ||
+        !remoteLogsLoaded ||
+        (!remoteWeeksEmpty && !remoteLogsEmpty) ||
+        migrationPromptedForUid === user.uid
+      ) return;
+
+      migrationPromptedForUid = user.uid;
+      const hasLocalData =
+        (remoteWeeksEmpty && state.weeks.length > 0) ||
+        (remoteLogsEmpty && state.dutyLogs.length > 0);
+      if (!hasLocalData) return;
+
+      const confirmed = await showConfirmDialog(
+        'Pindahkan Data Tempatan',
+        'Ada koleksi Firestore yang masih kosong. Muat naik data tempatan untuk koleksi tersebut (termasuk data contoh) ke Firestore?'
+      );
+      if (!confirmed) return;
+
+      try {
+        const [weeksSnapshot, logsSnapshot] = await Promise.all([
+          getDocs(collection(db, 'weeks')),
+          getDocs(collection(db, 'dutyLogs'))
+        ]);
+
+        const pendingWrites = [
+          ...(weeksSnapshot.empty
+            ? state.weeks.map((week) => ({ collectionName: 'weeks', id: week.id, data: week }))
+            : []),
+          ...(logsSnapshot.empty
+            ? state.dutyLogs.map((log) => ({ collectionName: 'dutyLogs', id: log.id, data: log }))
+            : [])
+        ].filter((item) => item.id);
+
+        if (pendingWrites.length === 0) {
+          showToast('Firestore sudah mempunyai data; tiada rekod tempatan untuk dipindahkan.', 'warning');
+          return;
+        }
+        for (let index = 0; index < pendingWrites.length; index += 400) {
+          const batch = writeBatch(db);
+          pendingWrites.slice(index, index + 400).forEach((item) => {
+            batch.set(doc(db, item.collectionName, item.id), item.data);
+          });
+          await batch.commit();
+        }
+        showToast('Data tempatan berjaya dimuat naik ke Firestore.');
+      } catch (err) {
+        console.error('Gagal memindahkan data tempatan ke Firestore:', err);
+        showToast(`Gagal memindahkan data: ${err.message || err}`, 'error');
+      }
+    }
+
+    function startFirestoreSync() {
+      onSnapshot(collection(db, 'weeks'), { includeMetadataChanges: true }, (snapshot) => {
+        if (snapshot.metadata.fromCache) return;
+        remoteWeeksLoaded = true;
+        remoteWeeksEmpty = snapshot.empty;
+        if (!snapshot.empty) {
+          remoteWeeksHadDocuments = true;
+          const activeWeekId = state.weeks[state.activeWeekIndex]?.id;
+          state.weeks = snapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
+          sortWeeks();
+          const activeIndex = state.weeks.findIndex((week) => week.id === activeWeekId);
+          state.activeWeekIndex = activeIndex === -1 ? findCurrentWeekIndex() : activeIndex;
+          saveDataToStorage();
+          if (appReady) refreshAllViews();
+        } else if (remoteWeeksHadDocuments) {
+          state.weeks = [];
+          state.activeWeekIndex = 0;
+          saveDataToStorage();
+          if (appReady) refreshAllViews();
+        }
+        maybeMigrateLocalData();
+      }, (err) => {
+        console.error('Gagal membaca koleksi weeks:', err);
+        showToast(`Gagal membaca jadual daripada Firestore: ${err.message || err}`, 'error');
+      });
+
+      onSnapshot(collection(db, 'dutyLogs'), { includeMetadataChanges: true }, (snapshot) => {
+        if (snapshot.metadata.fromCache) return;
+        remoteLogsLoaded = true;
+        remoteLogsEmpty = snapshot.empty;
+        if (!snapshot.empty) {
+          remoteLogsHadDocuments = true;
+          state.dutyLogs = snapshot.docs
+            .map((item) => ({ ...item.data(), id: item.id }))
+            .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+          saveDataToStorage();
+          if (appReady) refreshAllViews();
+        } else if (remoteLogsHadDocuments) {
+          state.dutyLogs = [];
+          saveDataToStorage();
+          if (appReady) refreshAllViews();
+        }
+        maybeMigrateLocalData();
+      }, (err) => {
+        console.error('Gagal membaca koleksi dutyLogs:', err);
+        showToast(`Gagal membaca laporan daripada Firestore: ${err.message || err}`, 'error');
+      });
     }
 
     function sortWeeks() {
@@ -1109,6 +1343,7 @@
     window.deleteTeacherFromWeek = async function (teacherIndex) {
       const week = state.weeks[state.activeWeekIndex];
       if (!week || !week.assignedTeachers[teacherIndex]) return;
+      if (!requireSignedIn()) return;
 
       const targetName = week.assignedTeachers[teacherIndex].name;
       const confirmed = await showConfirmDialog(
@@ -1117,8 +1352,13 @@
       );
       if (!confirmed) return;
 
-      week.assignedTeachers.splice(teacherIndex, 1);
-      week.updatedAt = new Date().toISOString();
+      const updatedWeek = {
+        ...week,
+        assignedTeachers: week.assignedTeachers.filter((_, index) => index !== teacherIndex),
+        updatedAt: new Date().toISOString()
+      };
+      if (!await saveCloudDocument('weeks', updatedWeek.id, updatedWeek, 'Gagal menyimpan jadual.')) return;
+      state.weeks[state.activeWeekIndex] = updatedWeek;
       saveDataToStorage();
       refreshAllViews();
       showToast(`${targetName} telah dipadam daripada jadual.`);
@@ -1126,12 +1366,14 @@
 
     // Padam Catatan Harian
     window.deleteDutyLog = async function (logId) {
+      if (!requireSignedIn()) return;
       const confirmed = await showConfirmDialog(
         'Padam Catatan Harian',
         'Adakah anda pasti mahu memadam rekod laporan harian ini?'
       );
       if (!confirmed) return;
 
+      if (!await deleteCloudDocument('dutyLogs', logId, 'Gagal memadam catatan.')) return;
       state.dutyLogs = state.dutyLogs.filter((l) => l.id !== logId);
       saveDataToStorage();
       renderDutyLogsSection();
@@ -1204,8 +1446,45 @@
         window.print();
       });
 
+      document.getElementById('signInBtn').addEventListener('click', openAuthModal);
+      document.getElementById('cancelAuthBtn').addEventListener('click', closeAuthModal);
+      document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
+      document.getElementById('signOutBtn').addEventListener('click', async () => {
+        try {
+          await signOut(auth);
+          showToast('Anda telah log keluar.', 'warning');
+        } catch (err) {
+          console.error('Gagal log keluar:', err);
+          showToast(`Gagal log keluar: ${err.message || err}`, 'error');
+        }
+      });
+
+      document.getElementById('authForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errorElement = document.getElementById('authError');
+        errorElement.classList.add('hidden');
+        try {
+          await signInWithEmailAndPassword(
+            auth,
+            document.getElementById('authEmail').value.trim(),
+            document.getElementById('authPassword').value
+          );
+          document.getElementById('authPassword').value = '';
+          closeAuthModal();
+          showToast('Log masuk berjaya.');
+        } catch (err) {
+          console.error('Log masuk Firebase gagal:', err);
+          errorElement.textContent = `Log masuk gagal: ${err.message || err}`;
+          errorElement.classList.remove('hidden');
+        }
+      });
+
       // Togol Mod Pentadbir
       document.getElementById('adminModeToggle').addEventListener('change', (e) => {
+        if (e.target.checked && !requireSignedIn()) {
+          e.target.checked = false;
+          return;
+        }
         state.isAdmin = e.target.checked;
         saveDataToStorage();
         refreshAllViews();
@@ -1216,6 +1495,7 @@
       });
 
       document.getElementById('quickEnableAdminBtn').addEventListener('click', () => {
+        if (!requireSignedIn()) return;
         state.isAdmin = true;
         saveDataToStorage();
         refreshAllViews();
@@ -1243,18 +1523,26 @@
       document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
       document.getElementById('cancelEditTeacherBtn').addEventListener('click', closeEditModal);
 
-      document.getElementById('editTeacherForm').addEventListener('submit', (e) => {
+      document.getElementById('editTeacherForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!requireSignedIn()) return;
         const idx = Number(document.getElementById('editTeacherIndex').value);
         const week = state.weeks[state.activeWeekIndex];
         if (!week || !week.assignedTeachers[idx]) return;
 
-        week.assignedTeachers[idx] = {
-          name: document.getElementById('editTeacherName').value.trim(),
-          duty: document.getElementById('editTeacherDuty').value.trim(),
-          note: document.getElementById('editTeacherNote').value.trim()
+        const updatedWeek = {
+          ...week,
+          assignedTeachers: week.assignedTeachers.map((teacher, index) => index === idx
+            ? {
+                name: document.getElementById('editTeacherName').value.trim(),
+                duty: document.getElementById('editTeacherDuty').value.trim(),
+                note: document.getElementById('editTeacherNote').value.trim()
+              }
+            : teacher),
+          updatedAt: new Date().toISOString()
         };
-        week.updatedAt = new Date().toISOString();
+        if (!await saveCloudDocument('weeks', updatedWeek.id, updatedWeek, 'Gagal menyimpan perubahan guru.')) return;
+        state.weeks[state.activeWeekIndex] = updatedWeek;
         saveDataToStorage();
         closeEditModal();
         refreshAllViews();
@@ -1262,8 +1550,9 @@
       });
 
       // Simpan Catatan Harian Guru Bertugas
-      document.getElementById('dailyLogForm').addEventListener('submit', (e) => {
+      document.getElementById('dailyLogForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!requireSignedIn()) return;
         const week = state.weeks[state.activeWeekIndex];
         if (!week) return;
 
@@ -1277,6 +1566,7 @@
           createdAt: new Date().toISOString()
         };
 
+        if (!await saveCloudDocument('dutyLogs', newLog.id, newLog, 'Gagal menyimpan catatan harian.')) return;
         state.dutyLogs.unshift(newLog);
         saveDataToStorage();
         document.getElementById('logSummaryInput').value = '';
@@ -1306,8 +1596,9 @@
         showToast(`Data Minggu ${week.weekNumber} dimuatkan ke dalam borang.`);
       });
 
-      document.getElementById('manageWeekForm').addEventListener('submit', (e) => {
+      document.getElementById('manageWeekForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!requireSignedIn()) return;
         const weekNumber = Number(document.getElementById('formWeekNumber').value);
         const startDate = document.getElementById('formStartDate').value;
         const endDate = document.getElementById('formEndDate').value;
@@ -1347,6 +1638,7 @@
           updatedAt: new Date().toISOString()
         };
 
+        if (!await saveCloudDocument('weeks', docId, weekPayload, 'Gagal menyimpan jadual minggu.')) return;
         if (existingIdx !== -1) {
           state.weeks[existingIdx] = weekPayload;
         } else {
@@ -1362,13 +1654,15 @@
 
       // Reset Data Contoh
       document.getElementById('resetDemoDataBtn').addEventListener('click', async () => {
+        if (!requireSignedIn()) return;
         const confirmed = await showConfirmDialog(
           'Tetapkan Semula Data Contoh',
-          'Semua perubahan jadual dan catatan harian tempatan akan digantikan dengan data contoh asal. Teruskan?'
+          'Semua jadual dan catatan dalam Firestore akan digantikan dengan data contoh asal. Teruskan?'
         );
         if (!confirmed) return;
 
         const seed = generateDefaultSeedData();
+        if (!await replaceFirestoreData(seed)) return;
         state.weeks = seed.weeks;
         state.dutyLogs = seed.dutyLogs;
         sortWeeks();
@@ -1385,6 +1679,30 @@
       loadDataFromStorage();
       initDefaultAdminFormRows();
       bindEvents();
+      startFirestoreSync();
+      onAuthStateChanged(auth, (user) => {
+        const status = document.getElementById('authStatus');
+        const signInButton = document.getElementById('signInBtn');
+        const signOutButton = document.getElementById('signOutBtn');
+        status.textContent = user ? user.email : 'Bacaan awam';
+        signInButton.classList.toggle('hidden', Boolean(user));
+        signOutButton.classList.toggle('hidden', !user);
+        signOutButton.classList.toggle('inline-flex', Boolean(user));
+
+        if (!user) {
+          state.isAdmin = false;
+          migrationPromptedForUid = null;
+          saveDataToStorage();
+        } else {
+          void maybeMigrateLocalData();
+        }
+
+        if (appReady) refreshAllViews();
+      }, (err) => {
+        console.error('Gagal mendapatkan status log masuk:', err);
+        showToast(`Gagal menyemak status log masuk: ${err.message || err}`, 'error');
+      });
+      appReady = true;
       refreshAllViews();
       lucide.createIcons();
     });
